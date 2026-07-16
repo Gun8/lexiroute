@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: lexiroute-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lexiroute
+      POSTGRES_PASSWORD: lexiroute
+      POSTGRES_DB: lexiroute
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - lexiroute_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  lexiroute_postgres_data:
