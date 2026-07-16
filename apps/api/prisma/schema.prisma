@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,4 +5,82 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum CefrLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  vocabulary UserVocabulary[]
+}
+
+model Word {
+  id             String   @id @default(cuid())
+  text           String
+  normalizedText String   @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  senses WordSense[]
+}
+
+model WordSense {
+  id              String    @id @default(cuid())
+  wordId          String
+  cefrLevel       CefrLevel
+  partOfSpeech    String
+  definition      String
+  exampleSentence String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  word         Word             @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  tags         WordSenseTag[]
+  knownByUsers UserVocabulary[]
+
+  @@index([wordId])
+  @@index([cefrLevel])
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  wordSenses WordSenseTag[]
+}
+
+model WordSenseTag {
+  wordSenseId String
+  tagId       String
+
+  wordSense WordSense @relation(fields: [wordSenseId], references: [id], onDelete: Cascade)
+  tag       Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([wordSenseId, tagId])
+  @@index([tagId])
+}
+
+model UserVocabulary {
+  userId        String
+  wordSenseId   String
+  markedKnownAt DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wordSense WordSense @relation(fields: [wordSenseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, wordSenseId])
+  @@index([wordSenseId])
 }
