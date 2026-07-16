@@ -72,7 +72,7 @@ pnpm start:dev
 The application should be available at:
 
 ```text
-http://localhost:3001
+http://localhost:3000
 ```
 
 ## Current milestone

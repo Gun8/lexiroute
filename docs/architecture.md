@@ -12,7 +12,7 @@ Architecture documentation will be expanded as Lexiroute is implemented.
 - Database: PostgreSQL
 - ORM: Prisma
 - Package manager: pnpm
-- API port: 3001
+- API port: 3000
 - Repository structure: monorepo-style with `apps/api` and a future `apps/app`
 
 ## Next documentation step
