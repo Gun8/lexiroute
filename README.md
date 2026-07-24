@@ -1,10 +1,12 @@
 # Lexiroute
 
-Lexiroute is a personalized English vocabulary application that estimates which word meanings a user knows and generates interest-based flashcards.
+Lexiroute is a personalized English vocabulary application that helps users identify known word meanings, estimate vocabulary knowledge by CEFR level, and generate interest-based flashcards.
 
-## Technology stack
+## Stack
 
 ### Client
+
+Planned:
 
 - Expo
 - React Native
@@ -14,62 +16,48 @@ Lexiroute is a personalized English vocabulary application that estimates which 
 ### Backend
 
 - NestJS
+- TypeScript
 - PostgreSQL
 - Prisma
-- TypeScript
 
-### Package manager
+### Tooling
 
-This repository uses **pnpm**.
+- pnpm
+- Docker Compose
 
-## Current project structure
+## Repository structure
 
 ```text
 lexiroute/
 ├── apps/
-│   ├── api/                # NestJS backend
-│   └── app/                # Expo React Native app, added later
+│   ├── api/                 # NestJS backend
+│   └── app/                 # Expo application, added later
 ├── docs/
-│   ├── product-roadmap.md
 │   ├── architecture.md
-│   └── development-setup.md
-├── README.md
-├── pnpm-workspace.yaml
-└── package.json
+│   ├── development-setup.md
+│   ├── product-roadmap.md
+│   └── learning/            # Optional personal learning notes
+└── README.md
 ```
 
-## Backend initialization
+Project-wide documentation belongs in the root `docs/` directory.
 
-The NestJS CLI was installed globally:
+## Run locally
 
-```bash
-npm install -g @nestjs/cli
-```
-
-The backend application was created inside the `apps` directory:
-
-```bash
-mkdir -p apps
-cd apps
-nest new api --strict
-```
-
-During NestJS project creation, **pnpm** was selected as the package manager.
-
-The generated backend is located at:
-
-```text
-apps/api
-```
-
-Start the backend in development mode:
+Start PostgreSQL:
 
 ```bash
 cd apps/api
+docker compose up -d
+```
+
+Start the API:
+
+```bash
 pnpm start:dev
 ```
 
-The application should be available at:
+The API is available at:
 
 ```text
 http://localhost:3000
@@ -77,16 +65,20 @@ http://localhost:3000
 
 ## Current milestone
 
-The current milestone is to build Lexiroute’s database foundation:
+The current milestone is the database foundation:
 
-- run PostgreSQL with Docker;
-- install and configure Prisma;
+- configure PostgreSQL and Prisma;
 - model words and word senses;
-- model tags;
-- model users’ known vocabulary;
-- create the initial database migration;
+- model tags and known vocabulary;
+- create the initial migration;
 - seed 30 development word senses.
 
-The current seed data is only for development and learning purposes. It is not an authoritative CEFR dataset.
+The initial vocabulary entries are development placeholders, not an authoritative CEFR dataset.
 
-Before production use, Lexiroute must use a properly licensed and verified vocabulary source.
+Production vocabulary must later come from a properly licensed and verified source.
+
+## Documentation
+
+- `docs/development-setup.md` — local setup
+- `docs/architecture.md` — confirmed technical decisions
+- `docs/product-roadmap.md` — planned product milestones

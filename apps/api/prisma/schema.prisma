@@ -38,6 +38,7 @@ model Word {
 model WordSense {
   id              String    @id @default(cuid())
   wordId          String
+  senseKey        String
   cefrLevel       CefrLevel
   partOfSpeech    String
   definition      String
@@ -49,6 +50,7 @@ model WordSense {
   tags         WordSenseTag[]
   knownByUsers UserVocabulary[]
 
+  @@unique([wordId, senseKey])
   @@index([wordId])
   @@index([cefrLevel])
 }
