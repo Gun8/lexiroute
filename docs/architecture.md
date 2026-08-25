@@ -1,14 +1,10 @@
 # Architecture
 
-## Status
-
-This document records confirmed architecture decisions.
-
-It should be updated as real features are implemented.
+This document records confirmed architecture decisions. Update it as the implementation evolves.
 
 ## Repository structure
 
-Lexiroute uses a monorepo-style structure:
+Lexiroute uses a monorepo-style layout. `apps/app` is reserved for the client and is not yet implemented.
 
 ```text
 lexiroute/
@@ -19,98 +15,107 @@ lexiroute/
 └── README.md
 ```
 
-A formal pnpm workspace may be added when the Expo client is created.
-
-## Client
-
-Planned client stack:
-
-- Expo
-- React Native
-- TypeScript
-- Android, iOS and web
-
-The client will be mobile-first while remaining usable on desktop web.
-
-## Backend
-
-- NestJS
-- TypeScript
-- API port: `3000`
-
-## Database
-
-- PostgreSQL 17
-- Prisma ORM
-- Docker Compose for local infrastructure
-- Local PostgreSQL port: `5432`
-- Persistent Docker volume
-
-The Docker configuration is located at:
+The backend is organized around feature modules:
 
 ```text
-apps/api/compose.yaml
+apps/api/src/
+├── common/            # cross-feature DTOs, enums and utils
+│   ├── dto/
+│   ├── enums/
+│   └── utils/
+├── generated/prisma/  # generated Prisma client
+├── prisma/            # PrismaModule and PrismaService
+├── vocabulary/        # VocabularyModule
+├── app.module.ts
+└── main.ts
 ```
 
-The Prisma schema will be located at:
+## Stack
+
+| Layer    | Technology                                                    |
+| -------- | ------------------------------------------------------------- |
+| Client   | Expo, React Native, TypeScript — Android, iOS and web (planned) |
+| Backend  | NestJS, TypeScript — port `3000`                               |
+| Database | PostgreSQL 17, Prisma ORM with `@prisma/adapter-pg`            |
+
+The client is mobile-first while remaining usable on desktop web.
+
+## Request flow
 
 ```text
-apps/api/prisma/schema.prisma
+HTTP client → Controller → Service → PrismaService → Prisma Client → PostgreSQL
 ```
+
+`PrismaModule` provides and exports `PrismaService`; feature modules import it when they need database access. `VocabularyModule` owns the vocabulary HTTP and application layer:
+
+```text
+VocabularyModule
+├── VocabularyController
+├── VocabularyService
+└── imports PrismaModule
+```
+
+## Configuration
+
+Environment configuration is loaded through the NestJS `ConfigModule` with global scope. `DATABASE_URL` is required — `PrismaService` fails at application startup if it is missing.
 
 ## Local runtime
 
-```text
-Expo or web client
-        ↓
-NestJS API on localhost:3000
-        ↓
-Prisma
-        ↓
-PostgreSQL on localhost:5432
-```
-
-NestJS runs on the host machine during local development.
-
-PostgreSQL runs inside Docker.
-
-## Initial vocabulary domain
-
-The first database milestone includes:
-
-- `User`
-- `Word`
-- `WordSense`
-- `Tag`
-- `WordSenseTag`
-- `UserVocabulary`
-
-## Word and word-sense distinction
-
-A `Word` represents a dictionary lemma:
+NestJS runs on the host machine; PostgreSQL runs in Docker with a persistent volume.
 
 ```text
-run
+Expo or web client → NestJS API on localhost:3000 → Prisma → PostgreSQL on localhost:5432
 ```
 
-A `WordSense` represents one particular meaning:
+Relevant paths:
 
-```text
-run — move quickly using your legs
-run — manage or operate a company
+| Path                              | Contents                     |
+| --------------------------------- | ---------------------------- |
+| `apps/api/compose.yaml`           | Local Docker Compose stack   |
+| `apps/api/prisma/schema.prisma`   | Prisma schema                |
+| `apps/api/src/generated/prisma/`  | Generated Prisma client      |
+
+## HTTP validation
+
+A global `ValidationPipe` is enabled with `transform: true` and `whitelist: true`. Query parameters are represented by DTOs and validated before reaching the service layer, with shared concerns — pagination and sort order — under `src/common`. Prisma-generated enums remain the source of truth for database enums such as `CefrLevel`.
+
+## Vocabulary API
+
+Two endpoints are implemented: `GET /vocabulary` and `GET /vocabulary/:id`.
+
+### GET /vocabulary
+
+Filtering, sorting and pagination inputs are validated through `VocabularyQueryDto`.
+
+| Parameter   | Values                | Default     |
+| ----------- | --------------------- | ----------- |
+| `cefrLevel` | `CefrLevel`           | —           |
+| `page`      | integer               | `1`         |
+| `limit`     | integer               | `10`        |
+| `sort`      | `createdAt`, `cefrLevel` | `createdAt` |
+| `order`     | `asc`, `desc`         | `desc`      |
+
+The list uses offset pagination (`skip = (page - 1) * limit`, `take = limit`). `findMany()` and `count()` share the same filter and run together in a Prisma `$transaction([...])`.
+
+```json
+{
+  "data": [],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 30,
+    "totalPages": 3
+  }
+}
 ```
 
-A word may therefore have multiple senses with different:
+### GET /vocabulary/:id
 
-- definitions;
-- examples;
-- CEFR levels;
-- parts of speech;
-- topic tags.
+Retrieves a `WordSense` by unique `id`. Missing records return HTTP `404 Not Found`.
 
-User vocabulary should normally reference a `WordSense`, because knowing one meaning does not mean knowing every meaning.
+## Vocabulary domain
 
-## Planned relationships
+The database models are `User`, `Word`, `WordSense`, `Tag`, `WordSenseTag` and `UserVocabulary`.
 
 ```text
 Word 1 ──────── * WordSense
@@ -122,12 +127,8 @@ User * ──────── * WordSense
         through UserVocabulary
 ```
 
+A `Word` represents a dictionary lemma; a `WordSense` represents one specific meaning of that word. A single word may have multiple senses differing in definition, examples, CEFR level, part of speech and topic tags. User vocabulary therefore references `WordSense` rather than `Word`.
+
 ## Development vocabulary data
 
-The initial seed contains 30 development word senses.
-
-It exists to support database development and testing.
-
-It must not be treated as a production CEFR dataset.
-
-Production vocabulary must later use a properly licensed and verified source.
+The development seed contains 30 word senses and exists for development and testing only. Production vocabulary data must come from a properly licensed and verified source.
